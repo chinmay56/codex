@@ -1,124 +1,948 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Akriti</title>
-    <link rel="stylesheet" href="/static/styles.css" />
-  </head>
-  <body>
-    <main class="app-shell">
-      <section class="input-panel" aria-labelledby="page-title">
-        <div class="header-row">
-          <div>
-            <p class="eyebrow">AI Software Engineering Assistant</p>
-            <h1 id="page-title">Akriti</h1>
-          </div>
-          <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API Docs</a>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Akriti</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0f0d0b;
+      --panel:   rgba(26,21,17,0.72);
+      --border:  rgba(200,170,140,0.11);
+      --border2: rgba(200,170,140,0.2);
+      --text:    #ede4d8;
+      --muted:   #9a8878;
+      --dim:     #5e5048;
+      --accent:  #c8a97e;
+      --acc-dark:#a88560;
+      --green:   #7aab8a;
+      --yellow:  #c9a84c;
+      --red:     #c97a7a;
+      --mono:    'Cascadia Code', Consolas, monospace;
+      --r:       10px;
+      --r-lg:    14px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::selection { background: rgba(200,169,126,0.28); }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(200,170,140,0.15); border-radius: 99px; }
+
+    /* ── Cloudy background ─────────────────────────────────────────── */
+    .bg {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    }
+    .cloud {
+      position: absolute; border-radius: 50%;
+      background: radial-gradient(ellipse at center, var(--c) 0%, transparent 70%);
+      filter: blur(72px);
+      animation: var(--anim) ease-in-out infinite alternate;
+    }
+    .c1 { --c: rgba(160,115,72,0.32); width:800px; height:500px; top:-120px; left:-200px; --anim: drift1 22s; }
+    .c2 { --c: rgba(110,85,62,0.26);  width:700px; height:600px; bottom:-100px; right:-180px; --anim: drift2 28s; }
+    .c3 { --c: rgba(185,140,90,0.20); width:600px; height:400px; top:30%; left:30%; --anim: drift3 34s; }
+    .c4 { --c: rgba(90,70,52,0.24);   width:500px; height:500px; top:10%; right:10%; --anim: drift4 25s; }
+    .c5 { --c: rgba(130,100,72,0.16); width:900px; height:300px; bottom:20%; left:10%; --anim: drift5 40s; }
+    .c6 { --c: rgba(200,155,100,0.10);width:1100px;height:700px; top:20%; left:-10%; --anim: drift1 50s; }
+
+    @keyframes drift1 { from{transform:translate(0,0) scale(1)}     to{transform:translate(60px,-40px) scale(1.1)} }
+    @keyframes drift2 { from{transform:translate(0,0) scale(1.05)}  to{transform:translate(-50px,60px) scale(1)} }
+    @keyframes drift3 { from{transform:translate(0,0) scale(1)}     to{transform:translate(40px,50px) scale(1.08)} }
+    @keyframes drift4 { from{transform:translate(0,0) scale(1.03)}  to{transform:translate(-40px,-30px) scale(1)} }
+    @keyframes drift5 { from{transform:translate(0,0) scale(1)}     to{transform:translate(70px,-20px) scale(1.06)} }
+
+    /* ── Page shell ────────────────────────────────────────────────── */
+    .page { position: relative; z-index: 1; max-width: 1220px; margin: 0 auto; padding: 0 24px 80px; }
+
+    /* ── Topbar ────────────────────────────────────────────────────── */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(15,13,11,0.82);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1220px; margin: 0 auto; padding: 0 24px;
+      height: 52px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: var(--accent); color: #1a110a;
+      font-size: 13px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+    /* ── Status pill ───────────────────────────────────────────────── */
+    #status-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600;
+      background: rgba(94,80,72,0.14); border: 1px solid var(--border); color: var(--dim);
+    }
+    #status-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    #status-pill.running { color: var(--yellow); background: rgba(201,168,76,0.09); border-color: rgba(201,168,76,0.3); }
+    #status-pill.running .dot { animation: pulse 1.1s infinite; }
+    #status-pill.done  { color: var(--green);  background: rgba(122,171,138,0.09); border-color: rgba(122,171,138,0.28); }
+    #status-pill.error { color: var(--red);    background: rgba(201,122,122,0.09); border-color: rgba(201,122,122,0.28); }
+    @keyframes pulse { 0%,100%{opacity:.25} 50%{opacity:1} }
+
+    /* ── Buttons ───────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: none; border-radius: var(--r);
+      font: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s;
+      white-space: nowrap; padding: 0 14px; height: 34px; text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.3; pointer-events: none; }
+    .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+
+    .btn-primary { background: var(--accent); color: #1a110a; }
+    .btn-primary:hover { background: #d4b48a; transform: translateY(-1px); }
+
+    .btn-secondary { background: rgba(255,245,235,0.05); border: 1px solid var(--border); color: var(--text); }
+    .btn-secondary:hover { background: rgba(255,245,235,0.09); border-color: var(--border2); }
+
+    .btn-ghost { background: transparent; border: 1px solid transparent; color: var(--muted); }
+    .btn-ghost:hover { background: rgba(255,245,235,0.05); border-color: var(--border); color: var(--text); }
+
+    /* ── Card ──────────────────────────────────────────────────────── */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+    .card-eyebrow {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 2px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .card-desc  { font-size: 12px; color: var(--dim); margin-top: 3px; line-height: 1.5; }
+
+    /* ── Hero ──────────────────────────────────────────────────────── */
+    .hero { padding: 68px 0 52px; animation: rise 0.5s ease both; }
+    @keyframes rise { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+
+    .hero-title {
+      font-size: clamp(38px, 5.2vw, 66px);
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .hero-title em {
+      font-style: normal;
+      color: var(--accent);
+    }
+    .hero-body {
+      font-size: 16px; color: var(--muted); max-width: 460px;
+      line-height: 1.7; margin-bottom: 32px;
+    }
+    .steps-row {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid var(--border); background: rgba(255,245,235,0.02);
+      border-radius: 99px; padding: 7px 16px;
+    }
+    .step { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .step-n {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--accent); color: #1a110a;
+      font-size: 10px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .step-sep { width: 18px; height: 1px; background: var(--border); }
+
+    /* ── Workspace grid ────────────────────────────────────────────── */
+    .workspace {
+      display: grid; grid-template-columns: 310px 1fr; gap: 16px;
+      animation: rise 0.5s 0.07s ease both;
+    }
+
+    /* ── Form ──────────────────────────────────────────────────────── */
+    .form-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .label {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      display: flex; align-items: baseline; gap: 5px;
+    }
+    .label-hint { font-weight: 400; color: var(--dim); }
+
+    textarea, select {
+      width: 100%;
+      background: rgba(8,6,4,0.55);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      color: var(--text); font: inherit; font-size: 13px;
+      transition: border-color 0.14s, box-shadow 0.14s;
+    }
+    textarea { padding: 10px 12px; resize: vertical; line-height: 1.6; min-height: 116px; }
+    select {
+      padding: 0 10px; height: 36px; cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235e5048' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+    }
+    textarea:focus, select:focus {
+      outline: none;
+      border-color: rgba(200,169,126,0.45);
+      box-shadow: 0 0 0 3px rgba(200,169,126,0.08);
+    }
+    textarea::placeholder { color: var(--dim); font-size: 12.5px; }
+
+    .file-zone {
+      position: relative; border: 1px dashed rgba(200,170,140,0.2);
+      border-radius: var(--r); background: rgba(8,6,4,0.3);
+      padding: 18px 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      cursor: pointer; transition: border-color 0.14s, background 0.14s;
+      text-align: center;
+    }
+    .file-zone:hover, .file-zone:focus-within {
+      border-color: rgba(200,169,126,0.4);
+      background: rgba(200,169,126,0.04);
+    }
+    .file-zone input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+    .file-zone-icon { color: var(--dim); margin-bottom: 2px; }
+    .file-zone-text { font-size: 12px; color: var(--dim); }
+    .file-zone-name { font-size: 12px; font-weight: 600; color: var(--accent); }
+
+    .seg {
+      display: flex; background: rgba(8,6,4,0.45);
+      border: 1px solid var(--border); border-radius: var(--r); padding: 3px; gap: 2px;
+    }
+    .seg label { flex: 1; cursor: pointer; }
+    .seg input  { display: none; }
+    .seg span {
+      display: block; text-align: center; padding: 5px 0;
+      font-size: 12px; font-weight: 600; color: var(--dim);
+      border-radius: 7px; border: 1px solid transparent;
+      transition: all 0.12s; user-select: none;
+    }
+    .seg input:checked + span {
+      background: rgba(200,169,126,0.14);
+      border-color: rgba(200,169,126,0.3);
+      color: var(--accent);
+    }
+    .seg label:hover input:not(:checked) + span { color: var(--muted); }
+
+    /* ── Toolbar ───────────────────────────────────────────────────── */
+    .toolbar {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      padding: 8px 12px; border-bottom: 1px solid var(--border);
+      background: rgba(8,6,4,0.25);
+    }
+    .tb-sep { width: 1px; height: 14px; background: var(--border); margin: 0 1px; flex-shrink: 0; }
+    .tb-right { margin-left: auto; }
+
+    /* ── Output pre ────────────────────────────────────────────────── */
+    #output {
+      font-family: var(--mono); font-size: 12px; line-height: 1.7;
+      white-space: pre-wrap; word-break: break-word;
+      color: var(--muted); padding: 16px 20px;
+      min-height: 260px; max-height: 520px; overflow: auto;
+    }
+    #output.editing { outline: 2px solid rgba(200,169,126,0.35); outline-offset: -2px; }
+
+    /* ── Error box ─────────────────────────────────────────────────── */
+    .error-box {
+      padding: 9px 13px; border-radius: 8px; font-size: 12.5px;
+      background: rgba(201,122,122,0.07); border: 1px solid rgba(201,122,122,0.22);
+      color: var(--red); margin-top: 10px;
+    }
+
+    /* ── Chat ──────────────────────────────────────────────────────── */
+    #chat-messages {
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 14px 16px; min-height: 160px; max-height: 300px; overflow-y: auto;
+    }
+    .chat-message {
+      max-width: 88%; padding: 9px 13px;
+      font-size: 13px; line-height: 1.55;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .chat-message.user {
+      align-self: flex-end;
+      background: var(--accent); color: #1a110a; font-weight: 600;
+      border-radius: 13px 13px 3px 13px;
+    }
+    .chat-message.assistant {
+      align-self: flex-start;
+      background: rgba(255,245,235,0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 13px 13px 13px 3px;
+    }
+    .chat-foot {
+      padding: 12px 16px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .chat-foot textarea { min-height: 68px; }
+    .chat-row { display: flex; align-items: center; justify-content: space-between; }
+
+    /* ── Toggle ────────────────────────────────────────────────────── */
+    .toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+    .toggle input { display: none; }
+    .toggle-track {
+      width: 30px; height: 17px; border-radius: 99px;
+      background: rgba(255,245,235,0.08); border: 1px solid var(--border);
+      position: relative; transition: background 0.18s;
+    }
+    .toggle-thumb {
+      position: absolute; top: 2px; left: 2px;
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--dim); transition: transform 0.18s, background 0.18s;
+    }
+    .toggle input:checked ~ .toggle-track { background: rgba(200,169,126,0.35); border-color: rgba(200,169,126,0.45); }
+    .toggle input:checked ~ .toggle-track .toggle-thumb { transform: translateX(13px); background: var(--accent); }
+    .toggle-text { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+    /* ── Right col ─────────────────────────────────────────────────── */
+    .right-col { display: flex; flex-direction: column; gap: 16px; }
+
+    /* ── Modal ─────────────────────────────────────────────────────── */
+    .modal-back {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.65); backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .modal-back[hidden] { display: none; }
+    .modal-box {
+      background: #130f0c; border: 1px solid var(--border);
+      border-radius: var(--r-lg); width: min(1060px, 100%);
+      max-height: calc(100vh - 48px);
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.55);
+    }
+    .modal-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 12px;
+    }
+    .modal-head-actions { display: flex; gap: 6px; align-items: center; }
+    .modal-body { display: grid; grid-template-columns: 210px 1fr; flex: 1; overflow: hidden; }
+    .file-side {
+      border-right: 1px solid var(--border); padding: 12px;
+      display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+    }
+    #file-list { display: flex; flex-direction: column; gap: 1px; overflow-y: auto; flex: 1; }
+    .file-item {
+      display: block; width: 100%; padding: 5px 8px;
+      border: none; text-align: left;
+      color: var(--dim); font: inherit; font-size: 12px;
+      background: transparent; border-radius: 5px; cursor: pointer;
+      transition: background 0.1s, color 0.1s;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .file-item:hover  { background: rgba(255,245,235,0.05); color: var(--text); }
+    .file-item.active { background: rgba(200,169,126,0.1); color: var(--accent); }
+    .file-edit { display: flex; flex-direction: column; overflow: hidden; }
+    .editor-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 13px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    #active-file { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #file-content {
+      flex: 1; padding: 14px 16px; border: none;
+      background: rgba(6,4,3,0.5); color: var(--text);
+      font-family: var(--mono); font-size: 12px; line-height: 1.65;
+      resize: none; min-height: 400px; overflow: auto; tab-size: 2;
+    }
+    #file-content:focus { outline: none; }
+
+    /* ── SPICE ─────────────────────────────────────────────────────── */
+
+    /* Grain texture overlay */
+    body::after {
+      content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+
+    /* Glowing primary button */
+    .btn-primary {
+      box-shadow: 0 0 0 0 rgba(200,169,126,0);
+      transition: background 0.14s, transform 0.14s, box-shadow 0.2s;
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 18px rgba(200,169,126,0.35), 0 4px 16px rgba(0,0,0,0.4);
+    }
+
+    /* Shimmer on brand mark */
+    .brand-mark {
+      position: relative; overflow: hidden;
+    }
+    .brand-mark::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
+      transform: translateX(-100%);
+      animation: shimmer 4s 1s ease-in-out infinite;
+    }
+    @keyframes shimmer { 0%,100%{transform:translateX(-100%)} 40%,60%{transform:translateX(100%)} }
+
+    /* Hero title accent underline */
+    .hero-title em {
+      position: relative; display: inline-block;
+    }
+    .hero-title em::after {
+      content: ''; position: absolute; left: 0; bottom: -4px;
+      width: 100%; height: 3px; border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent), var(--acc-dark), transparent);
+    }
+
+    /* Card hover lift */
+    .card {
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border2);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+    }
+
+    /* Accent left-border on card-head eyebrow cards */
+    .card-head::before {
+      content: ''; position: absolute; left: 0; top: 16px; bottom: 16px;
+      width: 2px; border-radius: 0 2px 2px 0;
+      background: var(--accent); opacity: 0;
+      transition: opacity 0.18s;
+    }
+    .card-head { position: relative; }
+    .card:hover .card-head::before { opacity: 0.6; }
+
+    /* Toolbar button active feedback */
+    .toolbar .btn:not(:disabled):active { transform: scale(0.96); }
+
+    /* Output area subtle left accent when has content */
+    #output:not(:empty) {
+      border-left: 2px solid rgba(200,169,126,0.18);
+    }
+
+    /* Chat user bubble shadow */
+    .chat-message.user {
+      box-shadow: 0 4px 14px rgba(200,169,126,0.25);
+    }
+
+    /* File zone active drag state */
+    .file-zone:focus-within {
+      box-shadow: 0 0 0 3px rgba(200,169,126,0.12);
+    }
+
+    /* Steps row hover glow */
+    .steps-row { transition: border-color 0.2s; }
+    .steps-row:hover { border-color: var(--border2); }
+    .step-n { transition: transform 0.15s, box-shadow 0.15s; }
+    .step:hover .step-n {
+      transform: scale(1.15);
+      box-shadow: 0 0 8px rgba(200,169,126,0.4);
+    }
+    @media (max-width: 860px) {
+      .workspace, .modal-body { grid-template-columns: 1fr; }
+      .file-side { border-right: none; border-bottom: 1px solid var(--border); max-height: 160px; }
+    }
+    @media (max-width: 540px) {
+      .page { padding-inline: 14px; }
+      .hero { padding: 44px 0 36px; }
+      .hero-title { font-size: 32px; }
+    }
+    #snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+<!-- Cloudy background -->
+<div class="bg" aria-hidden="true">
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+  <div class="cloud c4"></div>
+  <div class="cloud c5"></div>
+  <div class="cloud c6"></div>
+  <canvas id="snow"></canvas>
+</div>
+
+<!-- Topbar -->
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <span class="brand-name">Akriti</span>
+    </div>
+    <div class="topbar-right">
+      <span id="status-pill"><span class="dot"></span>Idle</span>
+      <a href="/docs" target="_blank" rel="noreferrer" class="btn btn-ghost btn-sm">API Docs ↗</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1 class="hero-title">Build software.<br/><em>Ship faster.</em></h1>
+    <p class="hero-body">Paste a spec, upload a file, or just describe what you need. Akriti writes the plan and the code.</p>
+    <div class="steps-row">
+      <div class="step"><span class="step-n">1</span> Analyze</div>
+      <div class="step-sep"></div>
+      <div class="step"><span class="step-n">2</span> Plan</div>
+      <div class="step-sep"></div>
+      <div class="step"><span class="step-n">3</span> Execute</div>
+    </div>
+  </section>
+
+  <!-- Workspace -->
+  <div class="workspace">
+
+    <!-- ── Input card ─────────────────────────────────────────────── -->
+    <div class="card" id="input-card">
+      <div class="card-head">
+        <div>
+          <p class="card-eyebrow">Input</p>
+          <h2 class="card-title">Project Details</h2>
+          <p class="card-desc">Describe your project or attach a file.</p>
         </div>
-
-        <form id="analyze-form" class="analyze-form">
-          <label class="field-label" for="file">Optional file</label>
-          <input
-            id="file"
-            name="file"
-            type="file"
-            accept=".txt,.md,.markdown,.json,.csv,.tsv,.yaml,.yml,.xml,.png,.jpg,.jpeg,.webp,.gif"
-          />
-
-          <label class="field-label" for="complexity">Project complexity</label>
-          <select id="complexity" name="complexity">
-            <option value="simple">Simple</option>
-            <option value="medium" selected>Medium</option>
-            <option value="hard">Hard</option>
-          </select>
-
-          <div class="actions">
-            <button id="submit-button" type="submit">Analyze</button>
-            <button id="clear-button" type="button" class="secondary">Clear</button>
-          </div>
-        </form>
-      </section>
-
-      <section class="output-panel" aria-labelledby="output-title">
-        <div class="output-header">
-          <div>
-            <p class="eyebrow">Structured output</p>
-            <h2 id="output-title">Project Understanding</h2>
-          </div>
-          <div class="output-actions">
-            <button id="plan-button" type="button" class="secondary compact" disabled>Create Plan</button>
-            <button id="edit-plan-button" type="button" class="secondary compact" disabled>Edit Plan</button>
-            <button id="save-plan-button" type="button" class="secondary compact" disabled>Save Plan</button>
-            <button id="execute-button" type="button" class="secondary compact" disabled>Execute Next Task</button>
-            <button id="run-all-button" type="button" class="secondary compact" disabled>Run All Tasks</button>
-            <button id="open-workspace-button" type="button" class="secondary compact">Files</button>
-            <span id="status-pill" class="status-pill">Idle</span>
-          </div>
-        </div>
-
-        <div id="error-box" class="error-box" hidden></div>
-        <pre id="output" class="output-box">Run an analysis to see the validated JSON response here.</pre>
-      </section>
-
-      <div id="workspace-modal" class="workspace-modal" hidden>
-        <section class="workspace-panel" aria-labelledby="workspace-title">
-          <div class="workspace-header">
-            <div>
-              <p class="eyebrow">Generated code workspace</p>
-              <h2 id="workspace-title">Files</h2>
-              <p id="workspace-root" class="workspace-root">Downloads output folder will appear here.</p>
-            </div>
-            <div class="modal-actions">
-              <button id="refresh-files-button" type="button" class="secondary compact">Refresh Files</button>
-              <button id="close-workspace-button" type="button" class="secondary compact">Close</button>
-            </div>
-          </div>
-
-          <div class="workspace-grid">
-            <aside class="file-sidebar">
-              <label class="field-label" for="project-select">Project folder</label>
-              <select id="project-select"></select>
-              <div id="file-list" class="file-list"></div>
-            </aside>
-
-            <section class="file-editor" aria-label="File editor">
-              <div class="editor-toolbar">
-                <span id="active-file">No file selected</span>
-                <button id="save-file-button" type="button" class="secondary compact" disabled>Save File</button>
-              </div>
-              <textarea id="file-content" class="code-editor" spellcheck="false" placeholder="Select a generated file to view or edit it."></textarea>
-            </section>
-          </div>
-        </section>
+        <button id="clear-button" type="button" class="btn btn-ghost btn-sm">Clear</button>
       </div>
 
-      <section class="chat-panel" aria-labelledby="chat-title">
-        <div class="workspace-header">
-          <div>
-            <p class="eyebrow">Codex-style assistant</p>
-            <h2 id="chat-title">Chat</h2>
-            <p class="workspace-root">Ask for fixes, edits, explanations, or new features for the selected generated project.</p>
+      <form id="analyze-form" class="form-body">
+        <input type="hidden" id="content" name="content" value="" />
+
+        <div class="field">
+          <label class="label" for="file">Attach a file <span class="label-hint">txt, md, json, png, jpg…</span></label>
+          <div class="file-zone">
+            <input id="file" name="file" type="file"
+              accept=".txt,.md,.markdown,.json,.csv,.tsv,.yaml,.yml,.xml,.png,.jpg,.jpeg,.webp,.gif" />
+            <svg class="file-zone-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+            </svg>
+            <span class="file-zone-text">Click or drag &amp; drop</span>
+            <span id="file-drop-name" class="file-zone-name"></span>
           </div>
-          <label class="chat-toggle">
+        </div>
+
+        <div class="field">
+          <label class="label">Complexity</label>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="complexity" id="complexity" value="simple"/><span>Simple</span></label>
+            <label><input type="radio" name="complexity" value="medium" checked/><span>Medium</span></label>
+            <label><input type="radio" name="complexity" value="hard"/><span>Hard</span></label>
+          </div>
+        </div>
+
+        <button id="submit-button" type="submit" class="btn btn-primary" style="width:100%;height:40px;font-size:14px;">
+          Analyze Project
+        </button>
+
+      </form>
+    </div>
+
+    <!-- ── Right column ────────────────────────────────────────────── -->
+    <div class="right-col">
+
+      <!-- Output card -->
+      <div class="card">
+        <div class="card-head" style="flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:12px;">
+            <div>
+              <p class="card-eyebrow">Output</p>
+              <h2 class="card-title">Results</h2>
+              <p id="output-subtitle" class="card-desc">Run an analysis to see output.</p>
+            </div>
+          </div>
+          <div id="error-box" class="error-box" hidden></div>
+        </div>
+
+        <div class="toolbar">
+          <button id="plan-button"      class="btn btn-secondary btn-sm" disabled>Create Plan</button>
+          <button id="edit-plan-button" class="btn btn-ghost btn-sm" disabled>Edit</button>
+          <button id="save-plan-button" class="btn btn-ghost btn-sm" disabled>Save</button>
+          <div class="tb-sep"></div>
+          <button id="execute-button"   class="btn btn-secondary btn-sm" disabled>Execute Next</button>
+          <button id="run-all-button"   class="btn btn-primary btn-sm" disabled>Run All</button>
+          <div class="tb-right">
+            <button id="open-workspace-button" class="btn btn-ghost btn-sm">
+              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
+              </svg>
+              Files
+            </button>
+          </div>
+        </div>
+
+        <pre id="output">Run an analysis to see the validated JSON response here.</pre>
+      </div>
+
+      <!-- Chat card -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <p class="card-eyebrow">Assistant</p>
+            <h2 class="card-title">Chat</h2>
+            <p class="card-desc">Ask for fixes, edits, or new features on the generated code.</p>
+          </div>
+          <label class="toggle">
             <input id="apply-chat-changes" type="checkbox" checked />
-            Apply changes
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">Apply changes</span>
           </label>
         </div>
 
-        <div id="chat-messages" class="chat-messages"></div>
+        <div id="chat-messages" aria-live="polite" aria-label="Chat history"></div>
 
-        <form id="chat-form" class="chat-form">
-          <textarea
-            id="chat-input"
-            rows="4"
-            placeholder="Example: Fix the upload error in the selected project and apply the code changes."
-          ></textarea>
-          <button id="chat-send-button" type="submit">Send</button>
-        </form>
+        <div class="chat-foot">
+          <form id="chat-form" style="display:contents;">
+            <textarea id="chat-input" rows="3"
+              placeholder="e.g. Fix the login bug and add email validation…"></textarea>
+            <div class="chat-row">
+              <span style="font-size:11px;color:var(--dim);">Select a project in Files to scope changes.</span>
+              <button id="chat-send-button" type="submit" class="btn btn-primary btn-sm" style="padding:0 16px;">Send</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── Extension section ───────────────────────────────────────────── -->
+<div class="ext-section">
+  <div class="ext-inner">
+
+    <div class="ext-text">
+      <p class="card-eyebrow" style="margin-bottom:10px;">Chrome Extension</p>
+      <h2 class="ext-title">Review generated UI<br/>right in your browser.</h2>
+      <p class="ext-body">The Akriti extension lets you visually inspect, annotate, and request changes on any generated page — without leaving Chrome. Point, click, and describe what's wrong. Akriti fixes it.</p>
+      <ul class="ext-feats">
+        <li><span class="feat-dot"></span>Click any element to select it</li>
+        <li><span class="feat-dot"></span>Leave inline comments</li>
+        <li><span class="feat-dot"></span>Send fix requests directly to the agent</li>
+        <li><span class="feat-dot"></span>See diffs applied in real time</li>
+      </ul>
+    </div>
+
+    <!-- Animated browser mockup -->
+    <div class="ext-demo" aria-label="Extension demo animation">
+      <div class="browser-chrome">
+        <div class="browser-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="browser-bar">localhost:3000 / dashboard</div>
+      </div>
+      <div class="browser-body">
+        <!-- Fake page elements -->
+        <div class="fake-nav"></div>
+        <div class="fake-content">
+          <div class="fake-card" id="demo-card-1">
+            <div class="fake-line w70"></div>
+            <div class="fake-line w50"></div>
+            <div class="fake-line w85"></div>
+          </div>
+          <div class="fake-card" id="demo-card-2">
+            <div class="fake-line w55"></div>
+            <div class="fake-line w80"></div>
+          </div>
+          <div class="fake-card" id="demo-card-3">
+            <div class="fake-line w40"></div>
+            <div class="fake-line w65"></div>
+            <div class="fake-line w90"></div>
+          </div>
+        </div>
+        <!-- Cursor -->
+        <div class="demo-cursor" id="demo-cursor">
+          <svg width="14" height="18" viewBox="0 0 14 18" fill="none"><path d="M1 1l11 7-5.5 1.5L4 16 1 1z" fill="#c8a97e" stroke="#1a110a" stroke-width="1"/></svg>
+        </div>
+        <!-- Selection highlight -->
+        <div class="demo-highlight" id="demo-highlight"></div>
+        <!-- Tooltip / comment bubble -->
+        <div class="demo-bubble" id="demo-bubble">
+          <span class="demo-bubble-text" id="demo-bubble-text"></span>
+          <span class="demo-bubble-cursor"></span>
+        </div>
+        <!-- Fix applied flash -->
+        <div class="demo-fix" id="demo-fix">✓ Fix applied</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<style>
+  /* ── Extension section styles ──────────────────────────────────── */
+  .ext-section {
+    position: relative; z-index: 1;
+    margin: 80px 0 0;
+    padding: 72px 24px 80px;
+    border-top: 1px solid var(--border);
+  }
+  .ext-inner {
+    max-width: 1220px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center;
+  }
+  .ext-title {
+    font-size: clamp(28px, 3.5vw, 46px);
+    font-weight: 800; letter-spacing: -0.03em; line-height: 1.08;
+    color: var(--text); margin-bottom: 16px;
+  }
+  .ext-body {
+    font-size: 15px; color: var(--muted); line-height: 1.72; margin-bottom: 24px;
+  }
+  .ext-feats { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .ext-feats li { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--text); }
+  .feat-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  /* Browser mockup */
+  .ext-demo {
+    border: 1px solid var(--border2); border-radius: 12px; overflow: hidden;
+    background: #130f0c;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  .browser-chrome {
+    background: #1c1612; border-bottom: 1px solid var(--border);
+    padding: 10px 14px; display: flex; align-items: center; gap: 12px;
+  }
+  .browser-dots { display: flex; gap: 5px; }
+  .browser-dots span { width: 9px; height: 9px; border-radius: 50%; }
+  .browser-dots span:nth-child(1) { background: #c97a7a; }
+  .browser-dots span:nth-child(2) { background: #c9a84c; }
+  .browser-dots span:nth-child(3) { background: #7aab8a; }
+  .browser-bar {
+    flex: 1; background: rgba(255,245,235,0.05); border: 1px solid var(--border);
+    border-radius: 5px; padding: 4px 10px; font-size: 11px; color: var(--dim);
+    font-family: var(--mono);
+  }
+  .browser-body {
+    position: relative; padding: 16px; min-height: 280px; overflow: hidden;
+  }
+  .fake-nav {
+    height: 28px; border-radius: 6px;
+    background: rgba(255,245,235,0.06); margin-bottom: 14px;
+  }
+  .fake-content { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .fake-card {
+    background: rgba(255,245,235,0.04); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 7px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .fake-line { height: 8px; border-radius: 4px; background: rgba(255,245,235,0.08); }
+  .w40 { width: 40%; } .w50 { width: 50%; } .w55 { width: 55%; }
+  .w65 { width: 65%; } .w70 { width: 70%; } .w80 { width: 80%; }
+  .w85 { width: 85%; } .w90 { width: 90%; }
+
+  /* Cursor */
+  .demo-cursor {
+    position: absolute; top: 40px; left: 40px;
+    pointer-events: none; z-index: 10;
+    transition: top 0.7s cubic-bezier(.4,0,.2,1), left 0.7s cubic-bezier(.4,0,.2,1);
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+  }
+  /* Highlight box */
+  .demo-highlight {
+    position: absolute; border: 2px solid var(--accent);
+    border-radius: 9px; pointer-events: none; z-index: 9;
+    opacity: 0; transition: opacity 0.3s;
+    box-shadow: 0 0 12px rgba(200,169,126,0.3);
+  }
+  /* Comment bubble */
+  .demo-bubble {
+    position: absolute; z-index: 11;
+    background: #1e1812; border: 1px solid var(--border2);
+    border-radius: 8px; padding: 8px 12px;
+    font-size: 11.5px; color: var(--text); max-width: 180px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    opacity: 0; transition: opacity 0.25s;
+    white-space: nowrap;
+  }
+  .demo-bubble-cursor {
+    display: inline-block; width: 1px; height: 12px;
+    background: var(--accent); margin-left: 1px;
+    animation: blink-cursor 0.8s step-end infinite;
+    vertical-align: middle;
+  }
+  @keyframes blink-cursor { 0%,100%{opacity:1} 50%{opacity:0} }
+  /* Fix flash */
+  .demo-fix {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    background: rgba(122,171,138,0.15); border: 1px solid rgba(122,171,138,0.35);
+    color: #7aab8a; font-size: 13px; font-weight: 700;
+    padding: 8px 18px; border-radius: 8px;
+    opacity: 0; z-index: 12;
+    transition: opacity 0.3s;
+  }
+
+  @media (max-width: 860px) {
+    .ext-inner { grid-template-columns: 1fr; gap: 40px; }
+  }
+</style>
+
+<!-- Workspace modal -->
+<div id="workspace-modal" class="modal-back" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <h2 id="workspace-title" class="card-title">Generated Files</h2>
+        <p id="workspace-root" class="card-desc">Output folder will appear here.</p>
+      </div>
+      <div class="modal-head-actions">
+        <button id="refresh-files-button" class="btn btn-ghost btn-sm">Refresh</button>
+        <button id="close-workspace-button" aria-label="Close" class="btn btn-ghost btn-sm" style="padding:0 8px;">
+          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <aside class="file-side">
+        <label class="label" for="project-select">Project</label>
+        <select id="project-select" style="margin-bottom:6px;"></select>
+        <div id="file-list"></div>
+      </aside>
+      <section class="file-edit" aria-label="File editor">
+        <div class="editor-bar">
+          <span id="active-file">No file selected</span>
+          <button id="save-file-button" class="btn btn-primary btn-sm" disabled>Save</button>
+        </div>
+        <textarea id="file-content" spellcheck="false"
+          placeholder="Select a file to view or edit it."></textarea>
       </section>
-    </main>
+    </div>
+  </div>
+</div>
 
-    <script src="/static/app.js"></script>
-  </body>
+<script src="app.js"></script>
+<script>
+/* ── Snowfall ─────────────────────────────────────────────────────── */
+(function () {
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  let W, H, flakes = [];
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  function rand(a,b){return a+Math.random()*(b-a);}
+  for(let i=0;i<90;i++) flakes.push({x:rand(0,W),y:rand(0,H),r:rand(0.6,2.2),speed:rand(0.25,0.7),drift:rand(-0.15,0.15),opacity:rand(0.08,0.28),wobble:rand(0,Math.PI*2),wobbleSpeed:rand(0.003,0.009)});
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(const f of flakes){
+      ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(220,200,175,${f.opacity})`;ctx.fill();
+      f.wobble+=f.wobbleSpeed; f.x+=f.drift+Math.sin(f.wobble)*0.18; f.y+=f.speed;
+      if(f.y>H+4){f.y=-4;f.x=rand(0,W);}
+      if(f.x>W+4)f.x=-4; if(f.x<-4)f.x=W+4;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── Extension demo ───────────────────────────────────────────────── */
+(function () {
+  const cursor    = document.getElementById('demo-cursor');
+  const highlight = document.getElementById('demo-highlight');
+  const bubble    = document.getElementById('demo-bubble');
+  const bubbleTxt = document.getElementById('demo-bubble-text');
+  const fixEl     = document.getElementById('demo-fix');
+  const cards     = [
+    document.getElementById('demo-card-1'),
+    document.getElementById('demo-card-2'),
+    document.getElementById('demo-card-3'),
+  ];
+  if (!cursor) return;
+
+  // Steps: move → select → type comment → fix flash → repeat
+  const STEPS = [
+    { card: 0, comment: 'Font too small here…' },
+    { card: 2, comment: 'Wrong colour on this card' },
+    { card: 1, comment: 'Padding looks off' },
+  ];
+  let step = 0;
+
+  function getCardCenter(card) {
+    const body   = card.closest('.browser-body');
+    const bRect  = body.getBoundingClientRect();
+    const cRect  = card.getBoundingClientRect();
+    return {
+      x: cRect.left - bRect.left + cRect.width  / 2 - 7,
+      y: cRect.top  - bRect.top  + cRect.height / 2 - 9,
+      w: cRect.width, h: cRect.height,
+      bx: cRect.left - bRect.left,
+      by: cRect.top  - bRect.top,
+    };
+  }
+
+  function typeText(text, el, cb) {
+    el.textContent = '';
+    let i = 0;
+    const t = setInterval(() => {
+      el.textContent += text[i++];
+      if (i >= text.length) { clearInterval(t); setTimeout(cb, 600); }
+    }, 42);
+  }
+
+  function runStep() {
+    const s    = STEPS[step % STEPS.length];
+    const card = cards[s.card];
+    const pos  = getCardCenter(card);
+
+    // 1. Move cursor to card
+    cursor.style.top  = pos.y + 'px';
+    cursor.style.left = pos.x + 'px';
+
+    setTimeout(() => {
+      // 2. Highlight card
+      highlight.style.cssText = `
+        top:${pos.by - 2}px; left:${pos.bx - 2}px;
+        width:${pos.w + 4}px; height:${pos.h + 4}px; opacity:1;
+      `;
+      card.style.borderColor = 'rgba(200,169,126,0.5)';
+      card.style.boxShadow   = '0 0 16px rgba(200,169,126,0.18)';
+
+      // 3. Show bubble and type
+      bubble.style.cssText = `top:${pos.by - 46}px; left:${pos.bx}px; opacity:1;`;
+      typeText(s.comment, bubbleTxt, () => {
+
+        // 4. Fix flash
+        bubble.style.opacity = '0';
+        highlight.style.opacity = '0';
+        card.style.borderColor = '';
+        card.style.boxShadow   = '';
+        fixEl.style.opacity = '1';
+
+        setTimeout(() => {
+          fixEl.style.opacity = '0';
+          step++;
+          setTimeout(runStep, 900);
+        }, 1000);
+      });
+    }, 750);
+  }
+
+  // Start when section scrolls into view
+  const obs = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) { obs.disconnect(); setTimeout(runStep, 800); }
+  }, { threshold: 0.4 });
+  obs.observe(document.querySelector('.ext-demo'));
+})();
+</script>
+</body>
 </html>

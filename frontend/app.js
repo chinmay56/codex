@@ -7,7 +7,8 @@ const editPlanButton = document.querySelector("#edit-plan-button");
 const savePlanButton = document.querySelector("#save-plan-button");
 const executeButton = document.querySelector("#execute-button");
 const runAllButton = document.querySelector("#run-all-button");
-const complexityInput = document.querySelector("#complexity");
+const complexityInput = { get value() { return (document.querySelector('input[name="complexity"]:checked') || {}).value || "medium"; } };
+const fileDropName = document.querySelector("#file-drop-name");
 const output = document.querySelector("#output");
 const errorBox = document.querySelector("#error-box");
 const statusPill = document.querySelector("#status-pill");
@@ -33,9 +34,17 @@ let executedTaskIds = new Set();
 let selectedProject = "";
 let selectedFile = "";
 
-function setStatus(label, className = "") {
-  statusPill.textContent = label;
-  statusPill.className = `status-pill ${className}`.trim();
+function setStatus(label, state = "") {
+  // Update dot + text (pill has a dot span as first child)
+  const dot = statusPill.querySelector("span");
+  statusPill.childNodes[statusPill.childNodes.length - 1].textContent = label;
+  if (dot) {/* dot inherits color via currentColor */}
+  statusPill.className = statusPill.className
+    .replace(/\b(running|done|error)\b/g, "")
+    .trim();
+  if (state) statusPill.classList.add(state);
+  // Rebuild simple text content preserving dot
+  statusPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-current inline-block"></span>${label}`;
 }
 
 function showError(message) {
@@ -302,11 +311,11 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   clearError();
 
-  const content = "";
+  const content = (document.querySelector("#content")?.value || "").trim();
   const file = fileInput.files[0];
 
   if (!content && !file) {
-    showError("Choose a project file before running analysis.");
+    showError("Enter a project description or attach a file before running analysis.");
     return;
   }
 
@@ -508,6 +517,7 @@ runAllButton.addEventListener("click", async () => {
 
 clearButton.addEventListener("click", () => {
   form.reset();
+  fileDropName.textContent = "";
   clearError();
   latestUnderstanding = null;
   latestPlan = null;
@@ -592,6 +602,10 @@ chatForm.addEventListener("submit", async (event) => {
   } finally {
     chatSendButton.disabled = false;
   }
+});
+
+fileInput.addEventListener("change", () => {
+  fileDropName.textContent = fileInput.files[0]?.name || "";
 });
 
 refreshWorkspace();
